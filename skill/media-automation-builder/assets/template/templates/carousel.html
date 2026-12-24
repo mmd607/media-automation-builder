@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="{{ lang }}" dir="{{ dir }}">
+<meta charset="utf-8">
+{% import "parts.html" as part with context %}
+<style>{% include "base.css" %}
+.cover h1 { font-size: calc(var(--k) * 12.5 * var(--u)); }
+.cover .text { margin-block: auto 0; }
+.point .text, .stat-slide .stat, .close .text { margin-block: auto; }
+.point .sub { font-size: max(calc(3.2 * var(--u)), calc(var(--k) * 5 * var(--u))); }
+.point h2::before { content: ""; display: block; width: calc(11 * var(--u)); height: calc(1.1 * var(--u)); background: var(--accent); margin-bottom: calc(4 * var(--u)); }
+.stat-slide.page { --bg: {{ theme.accent }}; --text: {{ theme.on_accent }}; --accent: {{ theme.on_accent }}; --dim: {{ theme.on_accent }}; --line: {{ theme.on_accent }}; --on-accent: {{ theme.accent }}; color: var(--text); }
+.stat-slide.page::before { display: none; }
+</style>
+<body class="{{ theme.style }} {{ shape }} {{ format }}">
+<main class="page {{ slide.kind }}" data-lines="5">
+{{ part.top(slide.counter) }}
+{% if slide.kind == "cover" %}<div class="text" data-block="title"><h1 data-text>{{ item.title | mark }}</h1>{% if item.subtitle %}<p class="sub" data-text>{{ item.subtitle | mark }}</p>{% endif %}</div>
+{% elif slide.kind == "picture" %}{{ part.picture(media) }}
+{% elif slide.kind == "point" %}<div class="text" data-block="point"><h2 data-text>{{ slide.head | mark }}</h2>{% if slide.body %}<p class="sub" data-text>{{ slide.body | mark }}</p>{% endif %}</div>
+{% elif slide.kind == "stat-slide" %}<div class="stat" data-block="number"><b data-text><bdi>{{ item.stat }}</bdi></b>{% if item.stat_label %}<span data-text>{{ item.stat_label | mark }}</span>{% endif %}</div>
+{% else %}<div class="text" data-block="closing"><h1 data-text>{{ item.cta | mark }}</h1></div>{% endif %}
+{{ part.foot(item.kicker, brand.handle) }}
+</main>
+<script>{% include "runtime.js" %}</script>

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Media Automation Builder"
+  short_description: "Posters, carousels and short videos from one list"
+  default_prompt: "Use $media-automation-builder to automate making images or videos. Ask me what they are for first."

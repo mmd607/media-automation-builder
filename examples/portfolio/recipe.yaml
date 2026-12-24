@@ -1,0 +1,11 @@
+name: portfolio
+language: en
+items: items.csv
+out: out
+brand: {label: "ML PORTFOLIO", handle: "github.com/mmd607", logo: null}
+theme: {style: night}
+outputs:
+  - {template: poster, formats: [portrait, github]}
+  - {template: carousel, formats: [portrait]}
+  - {template: intro, formats: [vertical]}
+video: {seconds: 25}

@@ -1,0 +1,28 @@
+name: {name}
+language: en                 # en or fa; an item can override it
+items: items.csv
+out: out
+
+brand:
+  label: ""                  # small text at the top, for example a series name
+  handle: ""                 # for example github.com/you
+  logo: null                 # assets/logo.png
+
+theme:
+  style: night               # night | paper | block
+  background: null           # "#rrggbb" in quotes; null keeps the colour of the style
+  text: null
+  accent: null
+
+outputs:                     # formats: square portrait vertical landscape github link
+{outputs}
+
+video:
+  seconds: 20
+  fps: 30
+  crf: 18
+  voice: none                # none | file | piper
+  voice_model: null
+  captions: true
+  music: null
+  music_db: -20

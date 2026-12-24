@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="{{ lang }}" dir="{{ dir }}">
+<meta charset="utf-8">
+{% import "parts.html" as part with context %}
+<style>{% include "base.css" %}
+.wide .cols { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: 1.08fr 1fr; gap: calc(6 * var(--u)); align-items: center; }
+.wide .cols.single { grid-template-columns: 1fr; }
+.wide .cols .media { height: 100%; min-height: 0; }
+.wide .cols .stat b { font-size: calc(var(--n, 1) * 21 * var(--u)); }
+body.portrait .media.contain, body.vertical .media.contain { min-height: min(calc(41 * var(--u)), calc((var(--w) - 2 * var(--pad)) / var(--ratio))); }
+.strip { display: flex; align-items: center; gap: calc(3 * var(--u)); flex: none; }
+.strip b { font-size: calc(var(--n, 1) * 9.5 * var(--u)); flex: none; }
+.strip span { font-size: max(calc(2.8 * var(--u)), calc(var(--k) * 3.3 * var(--u))); line-height: 1.45; }
+</style>
+<body class="{{ theme.style }} {{ shape }} {{ format }}">
+{% macro words() %}<div class="text" data-block="title"><h1 data-text>{{ item.title | mark }}</h1>{% if item.subtitle %}<p class="sub" data-text>{{ item.subtitle | mark }}</p>{% endif %}</div>{% endmacro %}
+{% macro number(cls="") %}<div class="stat {{ cls }}" data-block="number"><b data-text><bdi>{{ item.stat }}</bdi></b>{% if item.stat_label %}<span data-text>{{ item.stat_label | mark }}</span>{% endif %}</div>{% endmacro %}
+<main class="page" data-lines="{{ 3 if shape == 'wide' and media else 4 }}">
+{{ part.top(item.kicker) }}
+{% if shape == "wide" %}
+<div class="cols {{ '' if media or item.stat or points else 'single' }}">
+  <div class="text">{{ words() }}{% if media and item.stat %}{{ number("strip") }}{% endif %}</div>
+  {% if media %}{{ part.picture(media) }}{% elif item.stat %}{{ number() }}{% elif points %}{{ part.points(points[:3]) }}{% endif %}
+</div>
+{% else %}
+{{ words() }}
+{% if media %}{{ part.picture(media) }}{% if item.stat %}{{ number("strip") }}{% endif %}
+{% else %}<div class="spring"></div>{% if item.stat %}{{ number() }}{% endif %}{% if points %}{{ part.points(points[:3]) }}{% endif %}
+{% endif %}
+{% endif %}
+{{ part.foot(item.cta, brand.handle) }}
+</main>
+<script>{% include "runtime.js" %}</script>

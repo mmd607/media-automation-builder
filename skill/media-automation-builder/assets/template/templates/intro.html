@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="{{ lang }}" dir="{{ dir }}">
+<meta charset="utf-8">
+{% import "parts.html" as part with context %}
+<style>{% include "base.css" %}
+.scene { visibility: hidden; }
+.captioned .scene { padding-bottom: calc(var(--bottom) + 16 * var(--u)); }
+.measuring .scene { visibility: visible; }
+.measuring * { animation: none !important; }
+.title h1 { font-size: calc(var(--k) * 13 * var(--u)); }
+.wide .title h1 { font-size: calc(var(--k) * 14 * var(--u)); }
+.title .text, .stat-scene .stat, .end .text, .point-list .points { margin-block: auto; }
+.title .sub { font-size: max(calc(3.4 * var(--u)), calc(var(--k) * 4.8 * var(--u))); }
+.point-list .points b { font-size: max(calc(4 * var(--u)), calc(var(--k) * 6 * var(--u))); }
+.point-list .points span { font-size: max(calc(3.3 * var(--u)), calc(var(--k) * 4.3 * var(--u))); }
+.wide .media-scene .media.contain, .wide.scene .media.contain { aspect-ratio: var(--ratio); align-self: flex-start; max-width: 100%; }
+.media-scene .media.contain { margin-block: auto 0; }
+.media-scene .contain + .name { margin-bottom: auto; }
+.media-scene .name { font-weight: 600; font-size: calc(4.2 * var(--u)); line-height: 1.4; flex: none; }
+.stat-scene.page { --bg: {{ theme.accent }}; --text: {{ theme.on_accent }}; --accent: {{ theme.on_accent }}; --dim: {{ theme.on_accent }}; --line: {{ theme.on_accent }}; --on-accent: {{ theme.accent }}; color: var(--text); }
+.stat-scene.page::before { display: none; }
+.stat-scene .stat b { font-size: calc(var(--n, 1) * 27 * var(--u)); }
+#caption { position: absolute; z-index: 60; bottom: var(--bottom); left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(var(--w) - 2 * var(--pad));
+  background: #0B0D10; color: #fff; font-weight: 600; font-size: calc(4.1 * var(--u)); line-height: 1.45; padding: calc(1.1 * var(--u)) calc(2.4 * var(--u)); text-align: center; text-wrap: balance; border-radius: var(--radius); }
+
+/* Every animation starts at its scene's --start; the renderer moves them to the exact time of each frame. */
+.scene:not(:first-of-type) { animation: wipe {{ fade }}s cubic-bezier(.7, 0, .2, 1) var(--start) both; }
+@keyframes wipe { from { clip-path: inset(100% 0 0 0); } to { clip-path: inset(0); } }
+h1 .word { display: inline-block; animation: rise .6s cubic-bezier(.2, .8, .2, 1) calc(var(--start) + .2s + var(--i) * .07s) both; }
+@keyframes rise { from { opacity: 0; transform: translateY(.45em); } to { opacity: 1; transform: none; } }
+.scene .sub, .name { animation: rise .6s cubic-bezier(.2, .8, .2, 1) calc(var(--start) + .75s) both; }
+.scene li { animation: rise .5s cubic-bezier(.2, .8, .2, 1) calc(var(--start) + .35s + var(--i) * var(--step)) both; }
+.stat span { animation: rise .6s cubic-bezier(.2, .8, .2, 1) calc(var(--start) + .7s) both; }
+.scene .media img { animation: push var(--length) linear var(--start) both; }
+.scene .media img[data-frames] { animation: none; }
+@keyframes push { from { transform: scale(1); } to { transform: scale(1.05); } }
+</style>
+<body class="{{ theme.style }} {{ shape }} {{ format }} {{ 'captioned' if captions else '' }}">
+{% for s in scenes %}
+<section class="page scene {{ {'media': 'media-scene', 'points': 'point-list', 'stat': 'stat-scene'}.get(s.kind, s.kind) }}" data-start="{{ s.start }}" data-end="{{ s.end }}" data-fade="{{ 0 if loop.last else fade }}"
+ data-lines="{{ 3 if s.kind == 'title' else 5 }}" style="z-index:{{ loop.index }};--start:{{ s.start }}s;--length:{{ s.end - s.start + fade }}s">
+{{ part.top(item.kicker) }}
+{% if s.kind == "title" %}<div class="text" data-block="title"><h1 data-text>{{ item.title | words }}</h1>{% if item.subtitle %}<p class="sub" data-text>{{ item.subtitle | mark }}</p>{% endif %}</div>
+{% elif s.kind == "media" %}{{ part.picture(media) }}<div class="name" data-text data-block="name">{{ item.title | mark }}</div>
+{% elif s.kind == "points" %}<div style="display:contents;--step:{{ ((s.end - s.start - 1.6) / points | length) | round(2) }}s">{{ part.points(points) }}</div>
+{% elif s.kind == "stat" %}<div class="stat" data-block="number"><b data-text><bdi data-count="{{ item.stat }}" data-from="{{ s.start + 0.3 }}">{{ item.stat }}</bdi></b>{% if item.stat_label %}<span data-text>{{ item.stat_label | mark }}</span>{% endif %}</div>
+{% else %}<div class="text" data-block="closing"><h1 data-text>{{ item.cta | words }}</h1>{% if brand.handle %}<p class="sub"><bdi data-text>{{ brand.handle }}</bdi></p>{% endif %}</div>{% endif %}
+</section>
+{% endfor %}
+{% if captions %}<div id="caption" dir="{{ dir }}"></div>{% endif %}
+<script>window.CAPTIONS = {{ captions | tojson }};
+{% include "runtime.js" %}</script>

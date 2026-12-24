@@ -1,0 +1,21 @@
+name: tests
+on: [push, pull_request]
+jobs:
+  test:
+    strategy:
+      matrix:
+        include:
+          - {os: ubuntu-latest, python-version: "3.10"}
+          - {os: ubuntu-latest, python-version: "3.12"}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: pip install -r skill/media-automation-builder/assets/template/requirements.txt
+      - run: python skill/media-automation-builder/scripts/check_env.py   # Chrome is part of the runner image
+      - run: python -m pytest -q tests
+      - run: python -m pytest -q
+        working-directory: skill/media-automation-builder/assets/template

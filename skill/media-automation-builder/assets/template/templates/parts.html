@@ -1,0 +1,9 @@
+{% macro points(items) %}<ul class="points" data-block="points">
+{% for p in items %}<li style="--i:{{ loop.index0 }}"><b data-text>{{ p.head | mark }}</b>{% if p.body %}<span data-text>{{ p.body | mark }}</span>{% endif %}</li>
+{% endfor %}</ul>{% endmacro %}
+{% macro picture(m) %}<div class="media {{ m.fit }}{{ ' forced' if item.fit else '' }}" style="--mat:{{ m.mat }};--ratio:{{ m.ratio }}" data-block="picture">
+{%- if m.frames %}<img src="{{ m.folder }}/000001.jpg" data-folder="{{ m.folder }}" data-frames="{{ m.frames }}" data-fps="{{ m.fps }}" data-from="{{ m.start }}">
+{%- else %}<img src="{{ m.src }}">{% endif %}</div>{% endmacro %}
+{% macro top(right="") %}<div class="bar top" data-block="top line"><span class="label">{% if logo %}<img src="{{ logo }}">{% endif %}<bdi data-text>{{ brand.label }}</bdi></span>
+{%- if right %}<span class="kicker" data-text dir="auto">{{ right }}</span>{% endif %}</div>{% endmacro %}
+{% macro foot(left, right) %}{% if left or right %}<div class="bar foot" data-block="bottom line"><span class="cta" data-text dir="auto">{{ left | mark }}</span><span class="label"><bdi data-text>{{ right }}</bdi></span></div>{% endif %}{% endmacro %}
