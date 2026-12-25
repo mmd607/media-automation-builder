@@ -11,6 +11,8 @@ ASSETS = Path(__file__).resolve().parents[1] / "assets"
 OUTPUTS = {"poster": ["{template: poster, formats: [portrait, github]}"],
            "carousel": ["{template: carousel, formats: [portrait]}"],
            "intro": ["{template: intro, formats: [vertical]}"]}
+OUTPUTS["cinema"] = ["{template: cinema, formats: [portrait]}"]
+OUTPUTS["edit"] = ["{template: edit, formats: [vertical]}"]
 OUTPUTS["both"] = OUTPUTS["poster"] + OUTPUTS["intro"]
 
 README = """# {name}
@@ -32,7 +34,7 @@ Needs Edge or Chrome, and FFmpeg for videos. To make more, add rows to `items.cs
 ## Sources and rights
 
 <!-- Where texts, numbers, pictures, clips, music and voice come from, and why they may be used.
-Fonts: Vazirmatn and JetBrains Mono, SIL Open Font License, see fonts/OFL.txt. -->
+Fonts: see fonts/OFL.txt, SIL Open Font License. -->
 """
 
 
@@ -50,6 +52,14 @@ def create(kind: str, name: str, out: Path) -> Path:
     (out / "recipe.yaml").write_text(recipe, encoding="utf-8")
     # With a BOM, because Excel otherwise shows Persian text as rubbish.
     (out / "items.csv").write_text((ASSETS / "recipes" / "items.csv").read_text(encoding="utf-8"), encoding="utf-8-sig")
+    if kind in ("cinema", "edit"):   # one real photograph (CC0, Leslie Adkin), so that the project works before yours is in
+        shutil.copyfile(ASSETS / "recipes" / "example-photo.webp", out / "assets" / "example-photo.webp")
+        photo = "assets/example-photo.webp"
+        row = f"id,title,subtitle,image,look,grade,subject,credits\nexample,Replace / This,One plain sentence,{photo},,,,\n" if kind == "cinema" else \
+            f"id,title,subtitle,shots,points,cta,credits\nexample,Replace / This,One plain sentence,{photo} @ 20 40 | {photo} | {photo} @ 80 80,,Closing line,\n"
+        (out / "items.csv").write_text(row, encoding="utf-8-sig")
+        recipe = recipe.replace("  fps: 30", "  fps: 24")
+        (out / "recipe.yaml").write_text(recipe, encoding="utf-8")
     (out / "README.md").write_text(README.replace("{name}", name), encoding="utf-8")
     return out
 

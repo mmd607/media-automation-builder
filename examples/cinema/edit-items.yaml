@@ -1,0 +1,7 @@
+- id: slow-weather
+  title: "Slow / Weather"
+  subtitle: "Photographs from public archives"
+  shots: [assets/totara.webp, assets/evening-breeze.webp, assets/meadow.webp, assets/birds.webp @ 62 50, assets/buttercup.webp, assets/coral.webp, assets/roof.webp, assets/hibiscus.webp, assets/facade.webp, assets/museum.webp]
+  points: ["The water comes first.", "Then everything that waited for it."]
+  cta: "Go outside"
+  credits: ["Photographs :: CC0, rawpixel"]

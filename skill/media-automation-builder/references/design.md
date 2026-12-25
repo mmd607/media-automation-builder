@@ -8,6 +8,7 @@ is rendered again.
 | `base.css` | fonts, colours, type sizes, picture frame, the three styles |
 | `parts.html` | top line, bottom line, points, picture |
 | `poster.html`, `carousel.html`, `intro.html` | the layouts |
+| `cinema.html`, `cinema.css`, `edit.html` | film posters and the edit; colours and grain are in `mediakit/film.py` |
 | `runtime.js` | fitting, layout checks, moving a video to an exact time; rarely needs a change |
 
 - Sizes use `--u`, one hundredth of the shorter side, so one rule works in every format. `.wide` and `.tall` are the two shapes.

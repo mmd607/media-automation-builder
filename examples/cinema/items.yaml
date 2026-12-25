@@ -1,0 +1,8 @@
+- {id: totara, title: "The Long / Wind", subtitle: "One small tree on a ridge above the harbour", image: assets/totara.webp, look: onesheet, grade: silver, credits: ["Photograph :: Leslie Adkin", "Place :: Long Point, Porirua"]}
+- {id: athens, title: "Athens", subtitle: "The Acropolis from the west, 1880s", image: assets/parthenon.webp, look: behind, grade: faded, subject: "1 17 99 78", credits: ["Photograph :: Rhomaides Frères"]}
+- {id: low-water, title: "Low Water", subtitle: "Marsh birds at Lake Havasu", image: assets/birds.webp, look: quiet, grade: tungsten}
+- {id: red-season, title: "Red Season", subtitle: "Hibiscus in two inks", image: assets/hibiscus.webp, look: ink}
+- {id: evening, title: "They took the river road home", image: assets/evening-breeze.webp, look: still, grade: silver, credits: ["Evening Breeze :: Asahachi Kono"]}
+- {id: quiet-hours, title: "Quiet Hours", subtitle: "Open until the light goes", image: assets/museum.webp, look: onesheet, grade: faded}
+- {id: low-water-fa, language: fa, title: "آبِ کم‌عمق", subtitle: "پرنده‌های مرداب، دریاچهٔ هاواسو", image: assets/birds.webp, look: onesheet, grade: tungsten}
+- {id: totara-fa, language: fa, title: "درختِ باد", subtitle: "درختی کوچک بالای بندر", image: assets/totara.webp, look: quiet, grade: silver}

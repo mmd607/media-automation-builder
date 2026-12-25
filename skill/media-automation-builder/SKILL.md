@@ -1,6 +1,6 @@
 ---
 name: media-automation-builder
-description: Build a repeatable automation that makes designed images or short videos from a list - posters, social and GitHub cover images, multi-slide carousels, and 10-60 second title-and-text intro videos with the user's own pictures or clips, captions and optional voice, in English or Persian. Use when the user wants many consistent images or videos, one design in several sizes, visuals for projects, products, events or posts from a CSV, or asks to automate making images or videos. Not for AI-generated photorealistic pictures or footage, cartoon or character story videos, editing long recordings, or posting to social platforms.
+description: Build a repeatable automation that makes designed images or short videos from a list - cinematic film-style posters and beat-cut edits from real photographs, social and GitHub cover images, multi-slide carousels, and 10-60 second title-and-text intro videos with the user's own pictures or clips, captions and optional voice, in English or Persian. Use when the user wants a cinematic or movie-style poster, a video edit from photos or clips, many consistent images or videos, one design in several sizes, visuals for projects, products, events or posts from a CSV, or asks to automate making images or videos. Not for AI-generated photorealistic pictures or footage, cartoon or character story videos, editing long recordings, or posting to social platforms.
 ---
 
 # Media automation builder
@@ -20,10 +20,13 @@ already exists (READMEs, a table, a website export), read it and draft the list 
 
 | The user needs | Template | Notes |
 |---|---|---|
+| A film-like poster from a photograph | `cinema` | five looks, six film grades: [references/cinematic.md](references/cinematic.md) |
+| An edit of photographs and clips, cut to music | `edit` | the same film look, 24 fps |
 | One picture per item: post, cover, GitHub preview, story | `poster` | picture, or a big number, or up to three points |
 | A swipeable explanation | `carousel` | one slide per point; also written as a PDF, which LinkedIn accepts |
 | A short video per item | `intro` | title, picture or clip, points, number, closing line |
 
+If the user wants something striking, emotional or "like a film", choose `cinema` or `edit`; for charts, numbers and explanations the others.
 Sizes, fields and styles: [references/recipe.md](references/recipe.md). If none of these fits, say so. For one banner or a
 character story another skill may be better.
 
@@ -32,7 +35,7 @@ In one short message: what will be made and how many files, sizes, style, langua
 sound, and what this cannot do. Then create the project:
 ```bash
 python <skill>/scripts/check_env.py
-python <skill>/scripts/new_project.py --kind <poster|carousel|intro|both> --name <name> --out <folder>
+python <skill>/scripts/new_project.py --kind <cinema|edit|poster|carousel|intro|both> --name <name> --out <folder>
 ```
 If Python packages are missing, use a virtual environment in the project. Nothing else is downloaded: the browser is the Edge
 or Chrome already installed, and FFmpeg must be on PATH (videos only). Ask before installing or downloading anything.
@@ -41,6 +44,7 @@ or Chrome already installed, and FFmpeg must be on PATH (videos only). Ask befor
 Fill in `recipe.yaml` and `items.csv`, then:
 ```bash
 python -m mediakit check      # every fault in the recipe and list at once
+python -m mediakit looks      # cinema only: one photograph in every look and grade on one sheet
 python -m mediakit sample     # the first item only (--only <id> for another; choose the hardest one)
 python -m mediakit sheet      # out/_sheets/*.jpg: open these and look
 ```

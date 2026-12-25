@@ -1,0 +1,50 @@
+/* Cinematic layouts. Restraint on purpose: no boxes, outlines, glows, gradients on letters or round corners. */
+@font-face { font-family: Jost; font-weight: 100 900; src: url("{{ fonts }}/Jost.woff2"); }
+@font-face { font-family: Instrument; font-weight: 400 700; font-stretch: 75% 100%; src: url("{{ fonts }}/InstrumentSans.woff2"); }
+@font-face { font-family: Literata; src: url("{{ fonts }}/Literata72pt-Regular.woff2"); }
+@font-face { font-family: Literata; font-style: italic; src: url("{{ fonts }}/Literata72pt-RegularItalic.woff2"); }
+@font-face { font-family: Beiruti; font-weight: 200 900; src: url("{{ fonts }}/Beiruti.woff2"); }
+{% if title_font %}@font-face { font-family: Own; src: url("{{ title_font }}"); }{% endif %}
+body.cinema { background: #0a0a0a; font-family: Instrument, Vazirmatn, sans-serif; --face: Instrument, Beiruti; --pad: calc(6.2 * var(--u)); }
+.cinema .page { background: none; gap: calc(2.6 * var(--u)); color: var(--c); }
+.cinema.light { --c: #f1ece2; } .cinema.dark { --c: #14120f; }
+.bleed { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.cinema h1 { font-family: {% if title_font %}Own, {% endif %}var(--face); font-stretch: 75%; font-weight: 700; text-transform: uppercase; line-height: .9; letter-spacing: -.012em; font-kerning: normal; }
+.cinema:lang(fa) h1, .cinema :lang(fa) h1, :lang(fa) .cinema h1 { font-family: {% if title_font %}Own, {% endif %}Beiruti; font-weight: 800; line-height: 1.02; letter-spacing: 0; }
+.cinema em { color: inherit; font-style: inherit; }
+.cinema .words { display: flex; flex-direction: column; gap: calc(2 * var(--u)); flex: none; }
+.tag { font-size: calc(3.1 * var(--u)); line-height: 1.4; text-wrap: balance; max-width: 30em; }
+.over { display: flex; justify-content: space-between; font-size: calc(2.2 * var(--u)); line-height: 1.4; flex: none; }
+.credits { font-size: calc(2.3 * var(--u)); line-height: 1.45; flex: none; display: flex; justify-content: space-between; align-items: flex-end; gap: calc(5 * var(--u)); }
+.credits p { text-wrap: pretty; } .credits p:first-child { max-width: 34em; }
+.credits .c { margin-inline-end: .9em; } .credits small { font-size: .84em; opacity: .74; }
+.credits .end { white-space: nowrap; margin-inline-start: auto; text-align: end; } .credits .end b { font-weight: 600; display: block; }
+
+.onesheet.at-top .credits { color: var(--c); }
+.behind .back { position: absolute; left: var(--pad); right: var(--pad); top: var(--top); text-align: center; }
+.behind h1 { font-family: {% if title_font %}Own, {% endif %}Jost; font-weight: 700; letter-spacing: -.035em; line-height: .86; }
+.behind .cut { z-index: 2; }
+.behind .page.front { --c: #f1ece2; text-align: start; z-index: 3; }
+
+.quiet .page { align-items: center; text-align: center; justify-content: space-between; padding-top: calc(9 * var(--u)); }
+.quiet h1 { font-family: {% if title_font %}Own, {% endif %}Literata; font-weight: 400; font-stretch: normal; text-transform: none; letter-spacing: -.02em; line-height: 1.04; font-size: calc(var(--k) * 8 * var(--u)); }
+.quiet h1 em { font-style: italic; }
+.quiet .words { align-items: center; } .quiet .credits { align-self: stretch; text-align: start; }
+.quiet .window { flex: none; }
+.wide.quiet .page { display: grid; grid-template-columns: auto 1fr; grid-template-rows: 1fr auto; column-gap: calc(7 * var(--u)); padding: calc(8 * var(--u)); text-align: start; }
+.wide.quiet .window { grid-row: 1 / 3; align-self: center; } .wide.quiet .words { align-items: flex-start; align-self: center; }
+
+.ink .plate { position: absolute; top: 0; inset-inline-start: 0; }
+.wide.ink .plate { inset-inline: auto 0; }
+.ink .page { color: var(--inkc); filter: url(#press); }
+.ink h1 { color: var(--tone); mix-blend-mode: multiply; line-height: .86; }
+.wide.ink .page { padding-inline-end: calc(50% + 6.2 * var(--u)); }
+
+.still .page { background: #0a0a0a; --c: #e9e4d8; align-items: stretch; padding-inline: var(--pad); }
+.still .frame { margin-inline: calc(-1 * var(--pad)); flex: none; overflow: hidden; } .still .frame img { width: 100%; height: 100%; object-fit: cover; }
+.still .words { text-align: center; align-items: center; padding-top: calc(3 * var(--u)); }
+.still h1 { font-family: {% if title_font %}Own, {% endif %}Literata; font-weight: 400; font-stretch: normal; font-style: italic; text-transform: none; letter-spacing: -.01em; line-height: 1.15; font-size: calc(var(--k) * 6 * var(--u)); }
+.wide.still .page { padding-block: calc(2.2 * var(--u)); }
+.wide.still .credits { position: absolute; left: var(--pad); right: var(--pad); bottom: calc(2.2 * var(--u)); }
+.wide.still .words { position: absolute; left: var(--pad); right: var(--pad); bottom: 17%; }
+:lang(fa) .quiet h1, :lang(fa) .still h1, .quiet:lang(fa) h1, .still:lang(fa) h1 { font-family: {% if title_font %}Own, {% endif %}Beiruti; font-weight: 500; font-style: normal; line-height: 1.25; }

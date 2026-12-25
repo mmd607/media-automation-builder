@@ -10,7 +10,7 @@ function overflow(page) {
     if (!shown(e)) continue;
     const range = document.createRange(); range.selectNodeContents(e);
     // Sideways the ink counts; vertically the line box, because a font's own box is taller than its letters.
-    const r = range.getBoundingClientRect(), v = e.getBoundingClientRect(), slack = 0.12 * parseFloat(getComputedStyle(e).fontSize);
+    const r = range.getBoundingClientRect(), v = e.getBoundingClientRect(), slack = Math.min(0.12 * parseFloat(getComputedStyle(e).fontSize), Math.min(innerWidth, innerHeight) / 100);
     if (r.left < area.l - slack || r.right > area.r + slack || v.top < area.t - 2 || v.bottom > area.b + 2)
       out.push(`text does not fit: "${e.textContent.trim().slice(0, 60)}"`);
   }
@@ -36,9 +36,10 @@ function fit(page) {
   }
   const big = page.querySelector("h1, h2"), most = +(page.dataset.lines || 4);
   let k = +(page.dataset.max || 1.3);
-  for (;; k -= 0.03) {
+  for (;; k -= k > 1.4 ? 0.06 : 0.03) {
     page.style.setProperty("--k", k.toFixed(3));
-    if ((!overflow(page).length && (!big || lines(big) <= most)) || k <= 0.5) break;
+    const tall = big && +big.dataset.tall ? big.clientHeight > +big.dataset.tall * innerHeight : false;
+    if ((!overflow(page).length && !tall && (!big || lines(big) <= most)) || k <= 0.5) break;
   }
 }
 
@@ -70,6 +71,7 @@ window.setup = async () => {
   }
   document.querySelectorAll(".page").forEach(fit);
   const faults = [...document.querySelectorAll(".page")].flatMap(overflow);
+  if (window.extra) faults.push(...window.extra());
   const box = document.querySelector("#caption");
   if (box) for (const c of window.CAPTIONS) {
     box.textContent = c[2];
@@ -84,7 +86,7 @@ window.setup = async () => {
 };
 
 window.seek = async t => {
-  const now = [];
+  const now = window.moment ? [window.moment(t)] : [];
   for (const s of document.querySelectorAll(".scene")) {
     const on = t >= +s.dataset.start && t < +s.dataset.end + +s.dataset.fade;
     s.style.visibility = on ? "visible" : "hidden"; now.push(on ? 1 : 0);

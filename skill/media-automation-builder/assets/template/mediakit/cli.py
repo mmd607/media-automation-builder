@@ -1,4 +1,4 @@
-"""python -m mediakit check | sample | render | verify | sheet"""
+"""python -m mediakit check | looks | sample | render | verify | sheet"""
 from __future__ import annotations
 
 import argparse
@@ -12,9 +12,9 @@ from pathlib import Path
 from jinja2 import TemplateError
 from PIL import Image, JpegImagePlugin  # noqa: F401  (the PDF writer needs the JPEG one loaded)
 
-from . import __version__, page, sheet, verify, video
-from .config import FIELDS, FILES, FORMATS, TEMPLATES, Problems, load_items, load_recipe, locate
-from .media import MediaError, picture, probe
+from . import __version__, cinema, cut, page, sheet, verify, video
+from .config import FIELDS, FILES, FORMATS, GRADE_NAMES, LOOKS, TEMPLATES, Problems, load_items, load_recipe, locate
+from .media import PICTURES, MediaError, picture, probe
 from .timeline import read_srt
 
 
@@ -39,10 +39,22 @@ def media_faults(recipe, items) -> tuple[list[str], list[str]]:
                 bad.append(f"{item['id']}: clip has no video in it")
             if item["voice_file"] and not probe(item["voice_file"])["audio"]:
                 bad.append(f"{item['id']}: voice_file has no sound in it")
+            for s in item["shots"]:
+                if s.suffix.lower() in PICTURES:
+                    picture(s)
+                elif not probe(s)["video"]:
+                    bad.append(f"{item['id']}: {s.name} has no pictures in it")
             if item["captions_file"]:
                 read_srt(item["captions_file"])
         except (MediaError, ValueError, UnicodeDecodeError) as e:
             bad.append(f"{item['id']}: {e}")
+    if recipe["video"]["music"]:
+        try:
+            sound = probe(locate(recipe.root, recipe["video"]["music"]))
+            if not sound["audio"] or sound["seconds"] < 1:     # looping an empty file would never end
+                bad.append("recipe: video.music has no sound in it")
+        except (MediaError, ValueError) as e:
+            bad.append(f"recipe: video.music: {e}")
     if recipe["brand"]["logo"]:
         try:
             picture(locate(recipe.root, recipe["brand"]["logo"]))
@@ -67,12 +79,12 @@ def fingerprint(recipe, item, template, fmt, cache: dict) -> str:
     if "code" not in cache:
         cache["code"] = _digest(sorted([*(root / "templates").iterdir(), *(root / "fonts").iterdir(),
                                         *Path(__file__).parent.glob("*.py")]))
-    used = [item[f] for f in FILES if item[f]] + [locate(root, p) for p in (recipe["brand"]["logo"], recipe["video"]["music"]) if p]
+    used = [item[f] for f in FILES if item[f]] + item["shots"] + [locate(root, p) for p in (recipe["brand"]["logo"], recipe["video"]["music"], recipe["cinema"]["title_font"]) if p]
     for p in used:
         if p not in cache:
             cache[p] = _digest([p])
-    text = json.dumps([__version__, cache["code"], [cache[p] for p in used], template, fmt, recipe["brand"], recipe["theme"],
-                       recipe["video"] if TEMPLATES[template] == "video" else None, {k: str(item[k]) for k in FIELDS}],
+    text = json.dumps([__version__, cache["code"], [cache[p] for p in used], template, fmt, recipe["brand"], recipe["theme"], recipe["cinema"],
+                       recipe["video"] if TEMPLATES[template] == "video" else None, {k: str(item[k]) for k in [*FIELDS, "shots_focus"]}],
                       ensure_ascii=False, sort_keys=True)
     return hashlib.sha256(text.encode()).hexdigest()
 
@@ -85,12 +97,13 @@ def write_json(path: Path, data) -> None:
 
 def make_images(recipe, pages, browser, item, template, fmt, folder: Path, name: str, work: Path) -> list[Path]:
     media = {"src": item["image"].as_uri(), "frames": 0, **picture(item["image"], item["fit"])} if item["image"] else None
+    art = cinema.prepare(recipe, item, fmt, work) if template == "cinema" else None
     wanted = page.slides(item) if template == "carousel" else [None]
     temp, final = [], []
     for i, slide in enumerate(wanted, 1):
         file = folder / (f"{name}-{i:02}.png" if slide else f"{name}.png")
         part = file.with_suffix(".part.png")
-        browser.still(pages.html(template, fmt, item, media=media, slide=slide), FORMATS[fmt], part, work / f"{name}-{i}.html")
+        browser.still(pages.html(template, fmt, item, media=media, slide=slide, art=art), FORMATS[fmt], part, work / f"{name}-{i}.html")
         temp.append(part)
         final.append(file)
     for a, b in zip(temp, final):
@@ -138,16 +151,17 @@ def render(recipe, items, force=False) -> int:
             entry = {"hash": key, "template": template, "format": fmt, "ok": False, "files": []}
             try:
                 if TEMPLATES[template] == "video":
-                    if item["id"] not in plans:
-                        plans[item["id"]] = video.plan(recipe, item, work / item["id"])
-                    shared = plans[item["id"]]
+                    kind = cut if template == "edit" else video
+                    if (item["id"], kind) not in plans:
+                        plans[item["id"], kind] = cut.plan(recipe, item) if kind is cut else video.plan(recipe, item, work / item["id"])
+                    shared = plans[item["id"], kind]
                     notes = shared["notes"]
                     part, final = folder / f"{name}.part.mp4", folder / f"{name}.mp4"
-                    video.make(recipe, pages, browser, item, fmt, shared, part, work / name)
+                    kind.make(recipe, pages, browser, item, fmt, shared, part, work / name)
                     os.replace(part, final)
                     files = [final] + ([final.with_suffix(".srt")] if shared["captions"] else [])
                     entry |= {"seconds": shared["seconds"], "fps": recipe["video"]["fps"],
-                              "sound": bool(shared["voices"] or recipe["video"]["music"])}
+                              "sound": bool(shared.get("voices") or recipe["video"]["music"])}
                 else:
                     files = make_images(recipe, pages, browser, item, template, fmt, folder, name, work / "pages")
                 entry["files"] = [f.relative_to(out).as_posix() for f in files]
@@ -173,6 +187,30 @@ def render(recipe, items, force=False) -> int:
                 print(f"           note: {f}")
     print(f"\n{len(todo) - failed} finished, {failed} failed. Files are in {out}")
     return 1 if failed else 0
+
+
+def looks(recipe, item) -> Path:
+    """One photograph in every look and every grade on a single sheet, so that the choice costs one picture."""
+    folder = locate(recipe.root, recipe["out"]) / "_looks"
+    work, tiles = folder.parent.parent / ".cache" / "looks", []
+    folder.mkdir(parents=True, exist_ok=True)
+    base = {**item, "image": item["image"] or next((s for s in item["shots"] if s.suffix.lower() in PICTURES), "")}
+    first = cinema.settings(recipe, item)
+    wanted = [(k, first["grade"]) for k in LOOKS if k != "behind" or item["subject"]]
+    wanted += [("onesheet", g) for g in GRADE_NAMES if g != first["grade"]]
+    pages = page.Pages(recipe)
+    with page.Browser() as browser:
+        for look, grade in wanted:
+            one, file = {**base, "look": look, "grade": grade}, work / f"{item['id']}-{look}-{grade}.png"
+            try:
+                art = cinema.prepare(recipe, one, "portrait", work)
+                browser.still(pages.html("cinema", "portrait", one, art=art), FORMATS["portrait"], file, work / "page.html")
+                tiles.append((f"{look} / {grade}", file))
+            except (page.LayoutError, MediaError) as e:
+                print(f"left out: {look} / {grade}: {e}")
+    if not tiles:
+        raise MediaError("no look could be made; see the messages above")
+    return sheet.grid(tiles, folder / f"{item['id']}.jpg")
 
 
 def recheck(recipe, items) -> int:
@@ -201,7 +239,7 @@ def main(argv=None) -> int:
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8", errors="replace")
     ap = argparse.ArgumentParser(prog="mediakit", description=__doc__)
-    ap.add_argument("command", choices=["check", "sample", "render", "verify", "sheet"])
+    ap.add_argument("command", choices=["check", "looks", "sample", "render", "verify", "sheet"])
     ap.add_argument("--recipe", type=Path, default=Path("recipe.yaml"))
     ap.add_argument("--only", help="ids, separated by commas")
     ap.add_argument("--force", action="store_true", help="render again even if nothing changed")
@@ -214,9 +252,9 @@ def main(argv=None) -> int:
             if missing := ids - {i["id"].lower() for i in items}:
                 raise Problems([f"--only: not in the list: {', '.join(sorted(missing))}"])
             items = [i for i in items if i["id"].lower() in ids]
-        elif a.command == "sample":
+        elif a.command in ("sample", "looks"):
             items = items[:1]
-        if a.command in ("check", "sample", "render"):
+        if a.command in ("check", "looks", "sample", "render"):
             bad, warn = media_faults(recipe, items)
             for w in warn:
                 print(f"note: {w}")
@@ -226,6 +264,10 @@ def main(argv=None) -> int:
             count = len(list(jobs(recipe, items)))
             print(f"ok: {len(items)} items, {count} outputs: "
                   + ", ".join(f"{o['template']} ({', '.join(o['formats'])})" for o in recipe["outputs"]))
+            return 0
+        if a.command == "looks":
+            for item in items:
+                print(looks(recipe, item))
             return 0
         if a.command == "verify":
             return recheck(recipe, items)

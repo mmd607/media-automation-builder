@@ -56,11 +56,11 @@ def media_for(recipe, item: dict, scenes, size, work: Path) -> dict | None:
     return {"src": item["image"].as_uri(), "frames": 0, **picture(item["image"], item["fit"])}
 
 
-def encode(frames, seconds: float, fps: int, crf: int, sound: Path | None, out: Path) -> None:
+def encode(frames, seconds: float, fps: int, crf: int, sound: Path | None, out: Path, limit: str = "") -> None:
     args = ["ffmpeg", "-y", "-v", "error", "-f", "image2pipe", "-c:v", "mjpeg", "-framerate", str(fps), "-i", "-"]
     args += ["-i", str(sound), "-c:a", "aac", "-b:a", "192k"] if sound else []
     args += ["-vf", "scale=in_range=pc:out_range=tv:in_color_matrix=bt601:out_color_matrix=bt709,format=yuv420p",
-             "-c:v", "libx264", "-preset", "medium", "-crf", str(crf), "-colorspace", "bt709", "-color_primaries", "bt709",
+             "-c:v", "libx264", "-preset", "medium", "-crf", str(crf), *(["-maxrate", limit, "-bufsize", limit] if limit else []), "-colorspace", "bt709", "-color_primaries", "bt709",
              "-color_trc", "bt709", "-color_range", "tv", "-movflags", "+faststart", "-t", f"{seconds:.4f}", "-f", "mp4", str(out)]
     # stderr goes to a file: a full pipe would block FFmpeg while we are still writing frames.
     with tempfile.TemporaryFile() as log:

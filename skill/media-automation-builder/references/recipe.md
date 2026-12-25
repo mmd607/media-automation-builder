@@ -11,6 +11,11 @@ brand: {label: "ML PORTFOLIO", handle: "github.com/me", logo: null}
 theme:
   style: night               # night: dark, fine grid | paper: light, strong rules | block: flat colour, black
   accent: null               # "#rrggbb" in quotes; also background and text. Contrast is checked
+cinema:                      # for the templates cinema and edit, see cinematic.md
+  look: onesheet
+  grade: natural
+  grain: 1.0
+  title_font: null
 outputs:
   - {template: poster, formats: [portrait, github]}
   - {template: intro, formats: [vertical]}
@@ -53,8 +58,9 @@ from its text. Save from Excel as "CSV UTF-8"; commas and semicolons both work.
 | `narration` | one part per scene, separated by `\|`; spoken by Piper, and shown as captions |
 | `voice_file`, `captions_file` | own recording for the whole video, and its .srt |
 | `language`, `accent` | override the recipe for this item |
+| `look`, `grade`, `credits`, `focus`, `subject`, `place`, `shots` | templates `cinema` and `edit`: [cinematic.md](cinematic.md) |
 
-Scenes of a video, in this order, each only if its field is filled: title, media (`image` or `clip`), points, stat, end (`cta`).
+Scenes of an `intro` video, in this order, each only if its field is filled: title, media (`image` or `clip`), points, stat, end (`cta`).
 `check` names the scenes when the number of narration parts is wrong.
 
 Caption times inside a scene are estimated from the length of the text. For exact times give a `captions_file`.

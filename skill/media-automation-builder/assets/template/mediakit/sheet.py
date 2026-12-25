@@ -62,3 +62,18 @@ def make(recipe, names: list[str]) -> list[Path]:
                     flush()
     flush()
     return written
+
+
+def grid(tiles: list[tuple[str, Path]], out: Path, columns: int = 5, width: int = 300) -> Path:
+    from PIL import ImageDraw
+    rows = -(-len(tiles) // columns)
+    high = round(width * 1.25)
+    page = Image.new("RGB", (columns * (width + 12) + 12, rows * (high + 34) + 8), "#6f7277")
+    pen = ImageDraw.Draw(page)
+    for i, (name, file) in enumerate(tiles):
+        x, y = 12 + i % columns * (width + 12), 26 + i // columns * (high + 34)
+        with Image.open(file) as im:
+            page.paste(im.convert("RGB").resize((width, high), Image.LANCZOS), (x, y))
+        pen.text((x, y - 16), name, fill="white")
+    page.save(out, quality=90)
+    return out

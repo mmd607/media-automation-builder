@@ -14,6 +14,9 @@ Offer your recommended answer and accept "you decide". Skip what the request or 
 6. For video: silent with text (the usual choice for feeds), their own recording, or a computer voice?
 7. Pictures, clips and music: which files, and may they be used?
 
+For a cinematic poster or edit ask instead: which photographs or clips, what feeling in one or two words, and is there a film, poster or
+channel they like? For an edit also: which music, and may it be used?
+
 ## What the answers change
 
 | Answer | Effect |

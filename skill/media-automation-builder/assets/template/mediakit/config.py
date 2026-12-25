@@ -11,7 +11,8 @@ import yaml
 
 FORMATS = {"square": (1080, 1080), "portrait": (1080, 1350), "vertical": (1080, 1920),
            "landscape": (1920, 1080), "github": (1280, 640), "link": (1200, 627)}
-TEMPLATES = {"poster": "image", "carousel": "image", "intro": "video"}
+LOOKS = ("onesheet", "behind", "quiet", "ink", "still")
+TEMPLATES = {"poster": "image", "cinema": "image", "edit": "video", "carousel": "image", "intro": "video"}
 STYLES = {"night": {"background": "#0B111E", "text": "#F2F5FA", "accent": "#FFB63D"},
           "paper": {"background": "#F1F3F2", "text": "#12171C", "accent": "#1F46E0"},
           "block": {"background": "#FFD02E", "text": "#14130E", "accent": "#14130E"}}
@@ -19,13 +20,16 @@ DEFAULTS = {
     "name": "", "language": "en", "items": "items.csv", "out": "out",
     "brand": {"label": "", "handle": "", "logo": None},
     "theme": {"style": "night", "background": None, "text": None, "accent": None},
+    "cinema": {"look": "onesheet", "grade": "natural", "grain": 1.0, "title_font": None},
     "outputs": [],
     "video": {"fps": 30, "seconds": 20, "crf": 18, "voice": "none", "voice_model": None, "captions": True,
               "music": None, "music_db": -20},
 }
+GRADE_NAMES = ("natural", "dusk", "tungsten", "faded", "bleach", "silver")
 FIELDS = ["id", "kicker", "title", "subtitle", "points", "stat", "stat_label", "image", "clip", "fit", "cta",
-          "narration", "voice_file", "captions_file", "language", "accent"]
-LISTS = {"points", "narration"}
+          "narration", "voice_file", "captions_file", "language", "accent",
+          "look", "grade", "credits", "focus", "subject", "place", "shots"]
+LISTS = {"points", "narration", "credits", "shots"}
 FILES = {"image", "clip", "voice_file", "captions_file"}
 RESERVED = {"con", "prn", "aux", "nul", *(f"{d}{n}" for d in ("com", "lpt") for n in range(1, 10))}
 
@@ -139,6 +143,14 @@ def load_recipe(path: Path) -> Recipe:
                 bad.append(f"recipe: output {i}: {o['template']} {f} is listed twice")
             seen.add((o["template"], f))
 
+    c = d["cinema"]
+    if c["look"] not in LOOKS:
+        bad.append(f"recipe: 'cinema.look' must be one of {', '.join(LOOKS)}")
+    if c["grade"] not in GRADE_NAMES:
+        bad.append(f"recipe: 'cinema.grade' must be one of {', '.join(GRADE_NAMES)}")
+    if isinstance(c["grain"], bool) or not isinstance(c["grain"], (int, float)) or not 0 <= c["grain"] <= 3:
+        bad.append("recipe: 'cinema.grain' must be a number from 0 to 3")
+
     v = d["video"]
     for key, low, high in (("fps", 10, 60), ("seconds", 4, 180), ("crf", 0, 40), ("music_db", -60, 0)):
         if isinstance(v[key], bool) or not isinstance(v[key], (int, float)) or not low <= v[key] <= high:
@@ -152,7 +164,8 @@ def load_recipe(path: Path) -> Recipe:
         bad.append("recipe: 'video.voice_model' is needed for piper: the path of a .onnx voice you already have")
     if not isinstance(v["captions"], bool):
         bad.append("recipe: 'video.captions' must be true or false")
-    for key, value in (("brand.logo", d["brand"]["logo"]), ("video.music", v["music"]), ("video.voice_model", v["voice_model"])):
+    for key, value in (("brand.logo", d["brand"]["logo"]), ("video.music", v["music"]), ("video.voice_model", v["voice_model"]),
+                       ("cinema.title_font", d["cinema"]["title_font"])):
         if value and not locate(root, value).is_file():
             bad.append(f"recipe: '{key}': file not found: {value}")
     out = locate(root, d["out"])
@@ -190,6 +203,36 @@ def _rows(path: Path) -> list[dict]:
     return [r for r in rows if any((x or "").strip() for x in r.values())]
 
 
+def _cinema_faults(recipe: Recipe, item: dict) -> list[str]:
+    out = []
+    for f, known in (("look", LOOKS), ("grade", GRADE_NAMES), ("place", ("top", "bottom"))):
+        if item[f] and item[f] not in known:
+            out.append(f"{f} must be one of {', '.join(known)}, or empty")
+    for f, count, form in (("focus", 2, "x y"), ("subject", 4, "left top right bottom")):
+        if item[f]:
+            n = re.findall(r"-?\d+(?:\.\d+)?", item[f])
+            ok = len(n) == count and re.fullmatch(r"[-\d., ]+", item[f]) and all(0 <= float(x) <= 100 for x in n)
+            if not ok or (count == 4 and not (float(n[0]) < float(n[2]) and float(n[1]) < float(n[3]))):
+                out.append(f"{f} must be {count} percentages: {form}, for example {'50 40' if count == 2 else '20 25 80 100'}")
+    if any(o["template"] == "edit" for o in recipe["outputs"]) and not 3 <= len(item["shots"]) <= 40:
+        out.append("an edit needs 'shots': 3 to 40 photographs or clips, separated by |")
+    item["shots_focus"] = [""] * len(item["shots"])
+    for i, s in enumerate(item["shots"]):
+        if m := re.fullmatch(r"(.+?)\s+@\s*(\d+(?:\.\d+)?)[ ,]+(\d+(?:\.\d+)?)", s):     # photo.jpg @ 70 40
+            s, item["shots_focus"][i] = m[1], f"{m[2]} {m[3]}"
+            if max(float(m[2]), float(m[3])) > 100:
+                out.append(f"shots: '@ x y' are percentages: {m[0]}")
+        item["shots"][i] = locate(recipe.root, s)
+        if not item["shots"][i].is_file():
+            out.append(f"shots: file not found: {item['shots'][i]}")
+    if any(o["template"] == "cinema" for o in recipe["outputs"]):
+        if not item["image"]:
+            out.append("a cinematic poster needs a photograph in 'image'")
+        if (item["look"] or recipe["cinema"]["look"]) == "behind" and not item["subject"]:
+            out.append("the look 'behind' needs 'subject': the box around the subject, in percent: left top right bottom")
+    return out
+
+
 def load_items(recipe: Recipe) -> list[dict]:
     path = locate(recipe.root, recipe["items"])
     if not path.is_file():
@@ -201,7 +244,7 @@ def load_items(recipe: Recipe) -> list[dict]:
     unknown = sorted({str(k) for r in rows for k in r} - set(FIELDS))
     if unknown:
         bad.append(f"{path.name}: unknown column {', '.join(unknown)} (known: {', '.join(FIELDS)})")
-    videos = any(TEMPLATES[o["template"]] == "video" for o in recipe["outputs"])
+    videos = any(o["template"] == "intro" for o in recipe["outputs"])
     slides = any(o["template"] == "carousel" for o in recipe["outputs"])
     for n, row in enumerate(rows, 1):
         item: dict = {}
@@ -226,6 +269,7 @@ def load_items(recipe: Recipe) -> list[dict]:
             bad.append(f"{where}: language must be en or fa")
         if item["fit"] not in ("", "crop", "whole"):
             bad.append(f"{where}: fit must be crop, whole or empty")
+        bad += [f"{where}: {x}" for x in _cinema_faults(recipe, item)]
         if item["stat_label"] and not item["stat"]:
             bad.append(f"{where}: stat_label without stat")
         if item["accent"]:

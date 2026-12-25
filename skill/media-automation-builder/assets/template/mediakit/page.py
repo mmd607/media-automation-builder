@@ -9,7 +9,7 @@ from pathlib import Path
 import jinja2
 from markupsafe import Markup, escape
 
-from .config import FORMATS, theme_of
+from .config import FORMATS, locate, theme_of
 from .timeline import FADE
 
 
@@ -49,9 +49,9 @@ def words(text: str) -> Markup:
     return Markup("".join(out))
 
 
-def split_points(item: dict) -> list[dict]:
+def split_points(item: dict, field: str = "points") -> list[dict]:
     out = []
-    for p in item["points"]:
+    for p in item[field]:
         head, _, body = p.partition("::")
         out.append({"head": head.strip(), "body": body.strip()})
     return out
@@ -83,7 +83,9 @@ class Pages:
         w, h = FORMATS[fmt]
         brand = self.recipe["brand"]
         logo = (self.recipe.root / brand["logo"]).resolve().as_uri() if brand["logo"] else ""
-        values = {"media": None, "slide": None, "scenes": [], "captions": [], **extra}
+        own = self.recipe["cinema"]["title_font"]
+        values = {"art": None, "people": split_points(item, "credits"), "title_font": locate(self.recipe.root, own).as_uri() if own else "",
+                  "media": None, "slide": None, "scenes": [], "captions": [], "fps": self.recipe["video"]["fps"], **extra}
         return self.env.get_template(f"{template}.html").render(
             item=item, points=split_points(item), brand=brand, logo=logo, theme=theme_of(self.recipe, item),
             width=w, height=h, format=fmt, shape="wide" if w > h * 1.2 else "tall", fade=FADE, lang=item["language"],

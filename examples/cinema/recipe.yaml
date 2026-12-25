@@ -1,0 +1,5 @@
+name: cinema
+items: items.yaml
+brand: {label: "", handle: ""}
+outputs:
+  - {template: cinema, formats: [portrait]}

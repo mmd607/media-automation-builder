@@ -55,13 +55,15 @@ def probe(path: Path) -> dict:
     return {"seconds": seconds, "video": video, "audio": audio}
 
 
-def clip_frames(path: Path, folder: Path, seconds: float, fps: int, side: int) -> int:
+def clip_frames(path: Path, folder: Path, seconds: float, fps: int, side: int,
+                look: str = "", cwd: Path | None = None) -> int:
     """Extract the first seconds of a clip as numbered pictures; returns how many there are."""
     if folder.exists():
         shutil.rmtree(folder)
     folder.mkdir(parents=True)
     scale = f"fps={fps},scale='if(gt(iw,ih),-2,min(iw,{side}))':'if(gt(iw,ih),min(ih,{side}),-2)'"
-    run(["ffmpeg", "-v", "error", "-t", f"{seconds:.3f}", "-i", path, "-an", "-vf", scale, "-q:v", "2", folder / "%06d.jpg"])
+    scale = f"fps={fps},{look}" if look else scale
+    run(["ffmpeg", "-v", "error", "-t", f"{seconds:.3f}", "-i", path, "-an", "-vf", scale, "-q:v", "2", folder / "%06d.jpg"], cwd=cwd)
     n = len(list(folder.glob("*.jpg")))
     if not n:
         raise MediaError(f"{path.name}: no pictures could be read from this clip")

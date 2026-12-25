@@ -13,6 +13,12 @@ for name in ("playwright", "jinja2", "pillow", "pyyaml", "pytest"):
     except md.PackageNotFoundError:
         print(f"{name:12} MISSING (pip install -r requirements.txt)")
         missing.append(name)
+for module, needed in (("numpy", "numpy"), ("cv2", "opencv-python-headless")):
+    try:
+        print(f"{module:12} {__import__(module).__version__}")
+    except ImportError:
+        print(f"{module:12} MISSING (pip install {needed}; for cinematic posters and edits)")
+        missing.append(module)
 for name in ("ffmpeg", "ffprobe"):
     if shutil.which(name):
         first = subprocess.run([name, "-version"], capture_output=True, text=True).stdout.split("\n")[0]

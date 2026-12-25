@@ -1,0 +1,7 @@
+name: slow-weather
+items: edit-items.yaml
+out: out-edit
+outputs:
+  - {template: edit, formats: [vertical]}
+cinema: {grade: dusk}
+video: {fps: 24, seconds: 16}      # music: a file you may use; the cuts then fall on its beat

@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="{{ lang }}" dir="{{ dir }}">
+<meta charset="utf-8">
+<style>{% include "base.css" %}
+{% include "cinema.css" %}</style>
+{% macro title() %}<h1 data-text data-tall="{{ tall }}">{% for line in item.title.split(" / ") %}{{ line | mark }}{% if not loop.last %}<br>{% endif %}{% endfor %}</h1>{% endmacro %}
+{% macro sub() %}{% if item.subtitle %}<p class="tag" data-text>{{ item.subtitle | mark }}</p>{% endif %}{% endmacro %}
+{% macro over() %}{% if item.kicker or brand.label %}<div class="over" data-block="top line"><span data-text dir="auto">{{ item.kicker }}</span><span data-text dir="auto">{{ brand.label }}</span></div>{% endif %}{% endmacro %}
+{% macro credits() %}{% if item.credits or item.cta or brand.handle %}<div class="credits" data-block="credits">
+{% if item.credits %}<p data-text>{% for c in people %}<span class="c">{% if c.body %}<small>{{ c.head }}</small> {{ c.body }}{% else %}{{ c.head }}{% endif %}</span> {% endfor %}</p>{% endif %}
+{% if item.cta or brand.handle %}<p class="end"><b data-text dir="auto">{{ item.cta | mark }}</b> <bdi data-text>{{ brand.handle }}</bdi></p>{% endif %}</div>{% endif %}{% endmacro %}
+<body class="cinema {{ art.look }} {{ shape }} {{ format }} {{ art.ink }} at-{{ art.zone }}" style="--paper:{{ art.colours.paper }};--inkc:{{ art.colours.ink }};--tone:{{ art.colours.tone }}">
+<svg width="0" height="0" style="position:absolute"><filter id="press" x="-2%" y="-2%" width="104%" height="104%"><feTurbulence type="fractalNoise" baseFrequency=".55" numOctaves="2" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="{{ ([width, height] | min) / 420 }}"/></filter></svg>
+{% if art.look == "onesheet" %}
+{% set tall = 0.30 if shape == "tall" else 0.5 %}
+<img class="bleed" src="{{ art.photo }}">
+<main class="page" data-lines="3" data-max="3.4">
+{% if art.zone == "top" %}<div class="words" data-block="title">{{ title() }}{{ sub() }}</div><div class="spring"></div>{{ credits() }}
+{% else %}{{ over() }}<div class="spring"></div><div class="words" data-block="title">{{ title() }}{{ sub() }}</div>{{ credits() }}{% endif %}
+</main>
+{% elif art.look == "behind" %}
+{% set tall = 0.34 %}
+<img class="bleed" src="{{ art.photo }}">
+<main class="page" data-lines="2" data-max="4">{{ over() }}
+<div class="back" data-block="title">{{ title() }}</div><div class="spring"></div></main>
+<img class="bleed cut" src="{{ art.cut }}">
+<section class="page front" data-keep><div class="spring"></div><div class="words" data-block="tagline">{{ sub() }}</div>{{ credits() }}</section>
+{% elif art.look == "quiet" %}
+{% set tall = 0.2 if shape == "tall" else 0.42 %}
+<img class="bleed" src="{{ art.paper }}">
+<main class="page" data-lines="3" data-max="1.5">
+<img class="window" data-block="picture" src="{{ art.photo }}" style="width:{{ art.width }}px;height:{{ art.height }}px">
+<div class="words" data-block="title">{{ title() }}{{ sub() }}</div>{{ credits() }}
+</main>
+{% elif art.look == "ink" %}
+{% set tall = 0.24 if shape == "tall" else 0.55 %}
+<img class="bleed" src="{{ art.paper }}">
+<img class="plate" data-block="picture" src="{{ art.photo }}" style="width:{{ art.width }}px;height:{{ art.height }}px">
+<main class="page" style="{{ "padding-top:calc(%dpx + 3 * var(--u))" % art.height if shape == "tall" else "" }}" data-lines="3" data-max="3.4"><div class="spring"></div><div class="words" data-block="title">{{ title() }}{{ sub() }}</div>{{ credits() }}</main>
+{% else %}
+{% set tall = 0.2 %}
+<main class="page" data-lines="2" data-max="1.6">{{ over() }}<div class="spring"></div>
+<div class="frame" {{ '' if shape == "wide" else 'data-block="picture"' }} style="height:{{ art.height }}px"><img src="{{ art.photo }}"></div>
+<div class="words" data-block="title">{{ title() }}{{ sub() }}</div><div class="spring"></div>{{ credits() }}</main>
+{% endif %}
+<script>{% include "runtime.js" %}
+const GRID = {{ art.grid | tojson }};
+// Joined letters lose their meaning sooner than separate ones.
+const WANT = document.documentElement.lang === "fa" ? .05 : .26;
+window.extra = () => {   // slide the title down behind the subject and stop where the wanted part of it is hidden
+  const h = document.querySelector(".back h1"); if (!h) return [];
+  const range = document.createRange(); range.selectNodeContents(h);
+  const share = r => { let all = 0, n = 0;
+    GRID.forEach((row, y) => row.forEach((on, x) => { const px = (x + .5) / 80 * innerWidth, py = (y + .5) / 100 * innerHeight;
+      if (px > r.left && px < r.right && py > r.top && py < r.bottom) { all++; n += on; } }));
+    return n / Math.max(1, all); };
+  const hidden = () => share(range.getBoundingClientRect());
+  const letters = () => { const out = [], walk = document.createTreeWalker(h, NodeFilter.SHOW_TEXT);   // the letter that suffers most
+    for (let n; (n = walk.nextNode());) [...n.data].forEach((c, i) => { if (!/\p{L}|\p{N}/u.test(c)) return;
+      const one = document.createRange(); one.setStart(n, i); one.setEnd(n, i + 1); out.push(share(one.getBoundingClientRect())); });
+    return Math.max(0, ...out); };
+  const box = document.querySelector(".back"), first = box.offsetTop; let best = [9, 0, 0];
+  for (let y = first; y < innerHeight * .5; y += innerHeight / 80) {
+    box.style.top = y + "px"; const p = hidden(); if (Math.abs(p - WANT) < best[0]) best = [Math.abs(p - WANT), y, p]; if (p >= WANT * .85) break; }
+  box.style.top = best[1] + "px";
+  if (best[2] > .4) return [`the subject hides ${Math.round(100 * best[2])}% of the title: change 'focus' or 'subject', or use the look onesheet`];
+  if (letters() > .7) return ["the subject hides a whole letter of the title: use a shorter title, change 'focus', or use the look onesheet"];
+  return best[2] > .02 ? [] : ["the subject hardly touches the title: use the look onesheet, or change 'focus' or 'subject'"];
+};</script>

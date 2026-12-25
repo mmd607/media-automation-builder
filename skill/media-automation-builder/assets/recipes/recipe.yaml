@@ -14,6 +14,12 @@ theme:
   text: null
   accent: null
 
+cinema:                      # templates cinema and edit
+  look: onesheet             # onesheet | behind | quiet | ink | still
+  grade: natural             # natural | dusk | tungsten | faded | bleach | silver
+  grain: 1.0                 # 0 to 3
+  title_font: null           # your own font file
+
 outputs:                     # formats: square portrait vertical landscape github link
 {outputs}
 
