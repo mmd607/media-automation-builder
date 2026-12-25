@@ -1,4 +1,13 @@
+<p align="center"><img src="docs/banner.svg" width="100%" alt="Media Automation Builder"></p>
+
 # Media Automation Builder: a skill for Claude Code and Codex
+
+[![tests](https://github.com/mmd607/media-automation-builder/actions/workflows/tests.yml/badge.svg)](https://github.com/mmd607/media-automation-builder/actions/workflows/tests.yml)
+![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
+![FFmpeg](https://img.shields.io/badge/FFmpeg-007808?logo=ffmpeg&logoColor=white)
+![Licence](https://img.shields.io/badge/licence-MIT-2f7a54)
+
+[Install](#install) · [Without an agent](#without-an-agent) · [What was and was not tested](#what-was-and-was-not-tested) · [Limits](#limits)
 
 Tell a coding agent which images or videos you need ("a poster and a short video for each of these ten projects"). With this
 skill it asks what they are for, drafts the list from your files, shows one sample, and then makes the whole batch: posters,
